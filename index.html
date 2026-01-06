@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EGY CHARGE ULTIMATE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        :root { --accent: #06b6d4; --bg: #020617; }
+        * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: white; margin: 0; overflow-x: hidden; }
+        
+        .glass { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(10px); }
+        .page { display: none; min-height: 100vh; padding-bottom: 100px; }
+        .page.active { display: block; animation: scaleUp 0.3s ease-out; }
+        
+        @keyframes scaleUp { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(15, 23, 42, 0.95); display: flex; justify-content: space-around; padding: 15px; border-top: 1px solid rgba(255,255,255,0.1); z-index: 5000; }
+        .nav-item { color: #64748b; font-size: 20px; transition: 0.3s; }
+        .nav-item.active { color: var(--accent); transform: translateY(-5px); }
+        
+        #loader { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10000; }
+        input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; outline: none; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="relative">
+            <div class="w-20 h-20 border-4 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin"></div>
+            <i class="fas fa-bolt absolute inset-0 flex items-center justify-center text-cyan-400 text-2xl"></i>
+        </div>
+        <h1 class="mt-6 text-2xl font-black tracking-tighter">EGY CHARGE <span class="text-cyan-500">ULTIMATE</span></h1>
+    </div>
+
+    <div id="authScreen" class="fixed inset-0 flex flex-col justify-center items-center p-6 z-[9000] bg-slate-950 hidden">
+        <div class="glass p-8 rounded-[40px] w-full max-w-sm">
+            <div class="flex gap-4 mb-8 bg-white/5 p-1 rounded-2xl">
+                <button onclick="setAuth('user')" id="btnU" class="flex-1 py-2 rounded-xl text-xs font-bold bg-cyan-600">عميل</button>
+                <button onclick="setAuth('admin')" id="btnA" class="flex-1 py-2 rounded-xl text-xs font-bold">أدمن</button>
+            </div>
+
+            <div id="uForm" class="space-y-4">
+                <button onclick="loginGoogle()" class="w-full bg-white text-black py-3 rounded-2xl font-black text-xs flex items-center justify-center gap-2">
+                    <img src="https://www.google.com/favicon.ico" class="w-4"> دخول العملاء بجوجل
+                </button>
+                <div class="text-center text-[10px] text-gray-500">أو بالبريد الإلكتروني</div>
+                <input type="email" id="email" class="w-full p-4 rounded-2xl text-xs" placeholder="البريد الإلكتروني">
+                <input type="password" id="pass" class="w-full p-4 rounded-2xl text-xs" placeholder="كلمة المرور">
+                <button onclick="authEmail()" class="w-full bg-cyan-600 py-4 rounded-2xl font-black text-xs">دخول / تسجيل</button>
+            </div>
+
+            <div id="aForm" class="space-y-4 hidden">
+                <input type="text" id="aUser" class="w-full p-4 rounded-2xl text-xs" placeholder="يوزر الأدمن">
+                <input type="password" id="aPass" class="w-full p-4 rounded-2xl text-xs" placeholder="كلمة السر">
+                <button onclick="authAdmin()" class="w-full bg-red-600 py-4 rounded-2xl font-black text-xs">دخول الإدارة</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="hidden">
+        <header class="p-5 flex justify-between items-center sticky top-0 glass z-[1000]">
+            <div>
+                <p class="text-[10px] text-gray-500 font-bold">مرحباً بك،</p>
+                <h2 id="helloName" class="text-sm font-black">--</h2>
+            </div>
+            <div class="bg-cyan-500/10 px-4 py-2 rounded-2xl border border-cyan-500/20">
+                <p class="text-[8px] text-cyan-500 font-bold">رصيدك الحالي</p>
+                <p class="text-xs font-black"><span id="userBalance">0</span> ج.م</p>
+            </div>
+        </header>
+
+        <div id="storePage" class="page active px-4 pt-6">
+            <div id="adminTools" class="hidden mb-6 flex gap-2">
+                <button onclick="openModal('addModal')" class="flex-1 bg-cyan-600/20 border border-cyan-500/30 p-4 rounded-3xl text-cyan-400 text-[10px] font-black">+ إضافة صنف</button>
+                <button onclick="openModal('walletModal')" class="flex-1 bg-amber-600/20 border border-amber-500/30 p-4 rounded-3xl text-amber-400 text-[10px] font-black">شحن رصيد لعميل</button>
+            </div>
+
+            <div id="itemsGrid" class="grid grid-cols-2 gap-4"></div>
+        </div>
+
+        <div id="ordersPage" class="page px-4 pt-6">
+            <h3 class="text-sm font-black mb-4">سجل طلبات الشحن</h3>
+            <div id="ordersList" class="space-y-3"></div>
+        </div>
+
+        <div id="profilePage" class="page px-6 pt-10 text-center">
+            <div class="w-24 h-24 rounded-full bg-cyan-600 mx-auto mb-4 flex items-center justify-center text-3xl font-black border-4 border-slate-900" id="profileChar">؟</div>
+            <h2 id="profileName" class="font-black text-xl">--</h2>
+            <button onclick="logout()" class="w-full mt-10 p-4 glass rounded-3xl text-red-500 font-black text-sm">تسجيل الخروج</button>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="showPage('store')"><i class="fas fa-store"></i></div>
+            <div class="nav-item" onclick="showPage('orders')"><i class="fas fa-receipt"></i></div>
+            <div class="nav-item" onclick="showPage('profile')"><i class="fas fa-user-circle"></i></div>
+        </nav>
+    </div>
+
+    <div id="addModal" class="fixed inset-0 bg-black/95 z-[6000] hidden p-8 overflow-y-auto">
+        <h2 class="text-xl font-black mb-6" id="modalTitle">إضافة سلعة</h2>
+        <input id="pId" type="hidden">
+        <div class="space-y-4">
+            <input id="pTitle" placeholder="اسم اللعبة" class="w-full p-4 rounded-2xl">
+            <input id="pPack" placeholder="الكمية (مثلاً 100 شدة)" class="w-full p-4 rounded-2xl">
+            <input id="pPrice" type="number" placeholder="السعر بالجنيه" class="w-full p-4 rounded-2xl">
+            <input type="file" id="pFile" class="text-xs">
+            <button onclick="saveItem()" class="w-full bg-cyan-600 py-4 rounded-2xl font-black">حفظ</button>
+            <button onclick="closeModal('addModal')" class="w-full text-gray-500 py-2">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="walletModal" class="fixed inset-0 bg-black/95 z-[6000] hidden p-8">
+        <h2 class="text-xl font-black mb-6">إضافة رصيد محفظة</h2>
+        <div class="space-y-4">
+            <input id="wUID" placeholder="ID العميل (من البروفايل)" class="w-full p-4 rounded-2xl">
+            <input id="wAmount" type="number" placeholder="المبلغ (ج.م)" class="w-full p-4 rounded-2xl">
+            <button onclick="addBalance()" class="w-full bg-amber-600 py-4 rounded-2xl font-black">تأكيد الإضافة</button>
+            <button onclick="closeModal('walletModal')" class="w-full text-gray-500 py-2">إلغاء</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <script>
+        const config = {
+            apiKey: "AIzaSyCd6mOpEJyiUSAAhmm2NbhT80MMY0UQJcc",
+            authDomain: "project-fe025bb5-b1cc-4b8f-93e.firebaseapp.com",
+            databaseURL: "https://project-fe025bb5-b1cc-4b8f-93e-default-rtdb.firebaseio.com",
+            projectId: "project-fe025bb5-b1cc-4b8f-93e",
+            storageBucket: "project-fe025bb5-b1cc-4b8f-93e.firebasestorage.app",
+            appId: "1:148069353954:web:783adf7e8a0c796393d1bb"
+        };
+        firebase.initializeApp(config);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const admins = [
+            {u:'ahmedg', p:'ah2011', n:'أحمد'},
+            {u:'bekham12', p:'beko2011', n:'بيكهام'},
+            {u:'aligazi1', p:'ali2011', n:'علي'}
+        ];
+
+        auth.onAuthStateChanged(user => {
+            document.getElementById('loader').style.display = 'none';
+            if(user || localStorage.getItem('isAdmin')) {
+                document.getElementById('app').classList.remove('hidden');
+                document.getElementById('authScreen').classList.add('hidden');
+                initApp(user);
+            } else {
+                document.getElementById('authScreen').classList.remove('hidden');
+            }
+        });
+
+        function initApp(user) {
+            const isAdmin = localStorage.getItem('isAdmin');
+            const name = isAdmin ? localStorage.getItem('adminName') : (user.displayName || "عميل");
+            document.getElementById('helloName').innerText = name;
+            document.getElementById('profileName').innerText = name;
+            document.getElementById('profileChar').innerText = name[0];
+            
+            if(isAdmin) {
+                document.getElementById('adminTools').classList.remove('hidden');
+                document.getElementById('userBalance').innerText = "أدمن";
+            } else {
+                db.ref(`wallets/${user.uid}`).on('value', s => {
+                    document.getElementById('userBalance').innerText = s.val() || 0;
+                });
+            }
+            loadStore(); loadOrders();
+        }
+
+        function loadStore() {
+            db.ref('products').on('value', s => {
+                const grid = document.getElementById('itemsGrid'); grid.innerHTML = "";
+                const data = s.val();
+                if(data) Object.keys(data).forEach(id => {
+                    const item = data[id];
+                    grid.innerHTML += `
+                        <div class="glass p-3 rounded-[25px] relative">
+                            <img src="${item.img}" class="w-full h-28 object-cover rounded-2xl mb-3">
+                            <h4 class="text-[10px] font-black">${item.title}</h4>
+                            <p class="text-[8px] text-gray-500 mb-2">${item.pack}</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-cyan-400 font-black text-xs">${item.price} ج.م</span>
+                                <button onclick="buyItem('${id}', ${item.price})" class="bg-cyan-600 px-4 py-1.5 rounded-xl text-[9px] font-black">شحن</button>
+                            </div>
+                            ${localStorage.getItem('isAdmin') ? `
+                                <div class="absolute top-2 right-2 flex gap-1">
+                                    <button onclick="editItem('${id}')" class="bg-blue-600/50 p-1.5 rounded-lg text-[8px]"><i class="fas fa-edit"></i></button>
+                                    <button onclick="db.ref('products/${id}').remove()" class="bg-red-600/50 p-1.5 rounded-lg text-[8px]"><i class="fas fa-trash"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>`;
+                });
+            });
+        }
+
+        async function buyItem(id, price) {
+            if(localStorage.getItem('isAdmin')) return;
+            const bal = parseInt(document.getElementById('userBalance').innerText);
+            if(bal < price) return alert("عفواً، رصيدك غير كافٍ. برجاء شحن المحفظة أولاً.");
+            
+            const playerID = prompt("أدخل الـ ID الخاص بك:");
+            if(!playerID) return;
+
+            const newBal = bal - price;
+            await db.ref(`wallets/${auth.currentUser.uid}`).set(newBal);
+            await db.ref('orders').push({
+                uName: auth.currentUser.displayName || auth.currentUser.email,
+                item: id, pID: playerID, status: 'قيد الانتظار', time: Date.now()
+            });
+            alert("تم إرسال طلبك بنجاح! سيتم الخصم والشحن فوراً.");
+        }
+
+        async function saveItem() {
+            const id = document.getElementById('pId').value;
+            const file = document.getElementById('pFile').files[0];
+            let imgUrl = "";
+            if(file) {
+                const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', 'ml_default');
+                const res = await fetch('https://api.cloudinary.com/v1_1/drtn0oxxq/image/upload',{method:'POST',body:fd}).then(r=>r.json());
+                imgUrl = res.secure_url;
+            }
+            const data = {
+                title: document.getElementById('pTitle').value,
+                pack: document.getElementById('pPack').value,
+                price: document.getElementById('pPrice').value
+            };
+            if(imgUrl) data.img = imgUrl;
+            if(id) await db.ref(`products/${id}`).update(data);
+            else { data.img = imgUrl || "https://via.placeholder.com/150"; await db.ref('products').push(data); }
+            closeModal('addModal');
+        }
+
+        function editItem(id) {
+            db.ref(`products/${id}`).once('value', s => {
+                const v = s.val();
+                document.getElementById('pId').value = id;
+                document.getElementById('pTitle').value = v.title;
+                document.getElementById('pPack').value = v.pack;
+                document.getElementById('pPrice').value = v.price;
+                openModal('addModal');
+            });
+        }
+
+        async function addBalance() {
+            const uid = document.getElementById('wUID').value;
+            const amount = parseInt(document.getElementById('wAmount').value);
+            db.ref(`wallets/${uid}`).transaction(curr => (curr || 0) + amount);
+            alert("تم إضافة الرصيد للمحفظة بنجاح!");
+            closeModal('walletModal');
+        }
+
+        function loadOrders() {
+            db.ref('orders').on('value', s => {
+                const list = document.getElementById('ordersList'); list.innerHTML = "";
+                const data = s.val();
+                if(data) Object.keys(data).reverse().forEach(id => {
+                    const o = data[id];
+                    list.innerHTML += `<div class="glass p-4 rounded-2xl flex justify-between items-center">
+                        <div><p class="text-xs font-black">${o.pID}</p><p class="text-[10px] text-gray-500">${new Date(o.time).toLocaleString('ar-EG')}</p></div>
+                        <span class="text-[10px] bg-cyan-600/20 text-cyan-500 px-3 py-1 rounded-full">${o.status}</span>
+                    </div>`;
+                });
+            });
+        }
+
+        function setAuth(m) {
+            document.getElementById('uForm').classList.toggle('hidden', m==='admin');
+            document.getElementById('aForm').classList.toggle('hidden', m==='user');
+            document.getElementById('btnU').classList.toggle('bg-cyan-600', m==='user');
+            document.getElementById('btnA').classList.toggle('bg-cyan-600', m==='admin');
+        }
+        function authAdmin() {
+            const u = document.getElementById('aUser').value, p = document.getElementById('aPass').value;
+            const f = admins.find(x => x.u === u && x.p === p);
+            if(f) { localStorage.setItem('isAdmin', 'true'); localStorage.setItem('adminName', f.n); location.reload(); }
+            else alert("بيانات خاطئة");
+        }
+        async function authEmail() {
+            const e = document.getElementById('email').value, p = document.getElementById('pass').value;
+            try { await auth.signInWithEmailAndPassword(e, p); } catch { await auth.createUserWithEmailAndPassword(e, p); }
+        }
+        function loginGoogle() { auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+        function showPage(p) {
+            document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+            document.getElementById(p+'Page').classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+        function openModal(m) { document.getElementById(m).classList.remove('hidden'); }
+        function closeModal(m) { document.getElementById(m).classList.add('hidden'); }
+        function logout() { auth.signOut(); localStorage.clear(); location.reload(); }
+    </script>
+</body>
+</html>
